@@ -3,7 +3,7 @@
  *
  * 見せたい場面：
  *  1. 暗く湿った所でキノコ（下草）が一帯に濃く茂ると、そこに大キノコが1本生え、森の芽になる。
- *  2. 大キノコは下草の濃い隣へ次々に生え増え、差し渡し20マスほどの林になる。6本そろうと森に名前が付き、ゲーム内ログに出る。
+ *  2. 大キノコは芽のまわりの下草の濃い隣へ生え増え、その外へはちびキノコが運んで根を下ろし（src/eco/sprout.ts）、差し渡し20マスほどの林になる。6本そろうと森に名前が付き、ゲーム内ログに出る。
  *     床は菌床に変わり、森はぼんやり光り、育ちきった大キノコは光る胞子を降らせる（描画は src/creatureView.ts と src/renderer.ts）。
  *  3. 光・熱・乾き・下草が食べ尽くされること・火で衰え、大キノコが1本も無くなると森は消える。
  *
@@ -20,6 +20,10 @@ export const GROVE_MAX = 3;
 const GROVE_GAP = 26;
 /** 大キノコが生えられるのは、森の芽からこのマス数の内（縦と横の大きい方）。森の差し渡しは最大でこの2倍＋1 */
 export const GROVE_R = 11;
+/** 大キノコがひとりでに生え増えるのは、森の芽からこのマス数の内まで（その外へは、ちびキノコが運んで根を下ろす。src/eco/sprout.ts） */
+const GROVE_CORE = 4;
+/** ちびキノコが根を下ろせる：まわり3×3の下草の合計がこれ以上（大キノコが支えを失って細る SUPPORT より余裕をもたせる） */
+const ROOT_SUPPORT = 160;
 /** 森の芽になる：まわり7×7マスのうち、下草が SEED_FUNGUS 以上のマスがこの数以上（実測で、5〜6日目に15シードの半分ほどで1か所目が満たす） */
 const SEED_DENSE = 16;
 const SEED_FUNGUS = 60;
@@ -85,6 +89,28 @@ function sprout(e: Ecology, k: number, g: number): void {
   e.w.fungus[k] -= SHROOM_BORN;
   e.shrooms.set(k, { k, s: SHROOM_BORN, g });
   e.mossTouched = true;
+}
+
+/**
+ * ちびキノコがマス k に根を下ろせるか：生えられる床で、隣に大キノコが無く、下草の支えが足りる、どこかの森の芽から GROVE_R の内のマス。
+ * 根を下ろせば属する森の番号を、だめなら -1 を返す
+ */
+export function rootGrove(this: Ecology, k: number): number {
+  const m = this.w.map;
+  if (k < m.w || k >= m.w * (m.h - 1) || !groundOk(this, k, this.dayNow) || this.w.fungus[k] > FARM_FUNGUS || shroomNear(this, k, 1)) return -1;
+  let sup = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) sup += this.w.fungus[k + dy * m.w + dx];
+  if (sup < ROOT_SUPPORT) return -1;
+  const x = k % m.w;
+  const y = Math.floor(k / m.w);
+  const g = this.groves.find((q) => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) <= GROVE_R);
+  return g ? g.id : -1;
+}
+
+/** ちびキノコが根を下ろし、体の養分 s をそのまま大キノコの体にする */
+export function rootShroom(this: Ecology, k: number, s: number, g: number): void {
+  this.shrooms.set(k, { k, s, g });
+  this.mossTouched = true;
 }
 
 /** 大キノコを取り除き、体の養分をマス to の土に返す */
@@ -190,7 +216,7 @@ export function groveStep(this: Ecology, step: number, day: number): void {
         const c = k + (((h >>> 4) % 7) - 3) * W + ((h % 7) - 3);
         const cx = c % W;
         const cy = Math.floor(c / W);
-        if (c < 0 || c >= fu.length || Math.max(Math.abs(cx - gr.x), Math.abs(cy - gr.y)) > GROVE_R || fu[c] < GROW_FUNGUS || fu[c] > FARM_FUNGUS) continue;
+        if (c < 0 || c >= fu.length || Math.max(Math.abs(cx - gr.x), Math.abs(cy - gr.y)) > GROVE_CORE || fu[c] < GROW_FUNGUS || fu[c] > FARM_FUNGUS) continue;
         if (shroomNear(this, c, 1) || !groundOk(this, c, day) || dense(this, c, 2, GROW_FUNGUS) < GROW_DENSE) continue;
         sprout(this, c, sh.g);
         break;
@@ -241,8 +267,10 @@ declare module '../ecology' {
     groveStep: typeof groveStep;
     dropShroom: typeof dropShroom;
     groveAt: typeof groveAt;
+    rootGrove: typeof rootGrove;
+    rootShroom: typeof rootShroom;
     shroomNutrients: typeof shroomNutrients;
   }
 }
 
-Object.assign(Ecology.prototype, { groveStep, dropShroom, groveAt, shroomNutrients });
+Object.assign(Ecology.prototype, { groveStep, dropShroom, groveAt, rootGrove, rootShroom, shroomNutrients });

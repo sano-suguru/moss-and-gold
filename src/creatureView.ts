@@ -1357,6 +1357,7 @@ export class CreatureView {
       case Kind.RustBeetle: return A.named('rust', dir, act, f);
       case Kind.Frog: return A.named('frog', dir, act, f);
       case Kind.Moth: return A.named('moth', dir, act, f);
+      case Kind.Sprout: return A.named('sprout', dir, act, f);
       case Kind.Minotaur: return A.named('minotaur', dir, act, f);
       case Kind.Troll: return A.named('troll', dir, act, f);
       case Kind.Basilisk: return A.named('basilisk', dir, act, f);

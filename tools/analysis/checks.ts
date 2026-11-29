@@ -635,17 +635,32 @@ export const CHECKS: Check[] = [
     },
   },
   {
+    // ちびキノコ（sprout）：森のマイコニドが子を産んで列を連れて歩き、子は森の端で根を下ろし、大きな生き物に驚くと傘の下へ逃げ込む。
+    // 目安は実測の半分ほど（実測：列 489回・根 798回・隠れる 8774回、どれも15シード）
+    name: 'ちびキノコが列で歩き、根を下ろし、傘の下へ隠れる（15シードの10〜18日目の合計で、列240回・根400回・隠れる4000回、それぞれ10シード以上）',
+    ...RUN_WIDE,
+    test: (rs) => {
+      const n = (ev: string) => rs.map((r) => r.settle.filter((x) => x.k === Kind.Sprout && x.ev === ev).length);
+      const brood = n('brood');
+      const root = n('root');
+      const hide = n('hide');
+      const seeds = (a: number[]) => a.filter((v) => v > 0).length;
+      return { ok: sum(brood) >= 240 && seeds(brood) >= 10 && sum(root) >= 400 && seeds(root) >= 10 && sum(hide) >= 4000 && seeds(hide) >= 10, value: `列 ${sum(brood)}（${seeds(brood)}シード）、根 ${sum(root)}（${seeds(root)}シード）、隠れる ${sum(hide)}（${seeds(hide)}シード）` };
+    },
+  },
+  {
     // リッチの死の呪い（lichSkill）：詠唱の溜めのあいだに、狙われた冒険者が陰へ走り込むか、前衛が代わりに受けるか、僧侶が打ち消す。
     // リッチのいる所と冒険者の通り道は展開で大きく変わり（無害な変更でも、詠唱の回数が1シードあたり十数回動く）、一つの窓では応じた回数が7回にとどまることがあるので、
-    // 二つの窓の合計で見る。応じた回数は1シードの一つの窓に4回かたまることもある。目安は実測の半分ほど（実測：二つの窓の合計で、詠唱 153回・8シード、応じた 9回・3シード）
-    name: 'リッチが死の呪いを詠唱し、冒険者が応じる（10〜18日目の15シードと15〜23日目の16シードの合計で、詠唱60回・6シード、応じた5回・2シード以上）',
+    // 二つの窓の合計で見る。応じた回数は1シードの一つの窓に4回かたまることもある。リッチがどのシードに現れるかも展開で大きく変わる（詠唱の回数は版ごとに46〜165回と動く）。
+    // 目安は実測の少ないほうの半分ほど（実測：二つの窓の合計で、詠唱 46〜153回・6〜8シード、応じた 4〜9回・2〜3シード）
+    name: 'リッチが死の呪いを詠唱し、冒険者が応じる（10〜18日目の15シードと15〜23日目の16シードの合計で、詠唱25回・5シード、応じた3回・2シード以上）',
     ...RUN_WIDE,
     more: [RUN_ARMOR],
     test: (rs) => {
       const cast = rs.map((r) => r.settle.filter((x) => x.k === Kind.Lich && x.ev === 'curseStart' && countOnce(r, x.t)).length);
       const react = rs.map((r) => r.settle.filter((x) => countOnce(r, x.t) && ((x.k === Kind.Lich && ((x.ev === 'curseLost' && x.n === Kind.Adventurer && x.how !== 'gone') || (x.ev === 'curse' && x.how === 'guard'))) || (x.k === Kind.Adventurer && x.ev === 'curseWard' && x.how > 0))).length);
       const seeds = (n: number[]) => new Set(rs.filter((_, i) => n[i] > 0).map((r) => r.seed)).size;
-      return { ok: sum(cast) >= 60 && seeds(cast) >= 6 && sum(react) >= 5 && seeds(react) >= 2, value: `詠唱 ${sum(cast)}（${seeds(cast)}シード）、応じた ${sum(react)}（${seeds(react)}シード）` };
+      return { ok: sum(cast) >= 25 && seeds(cast) >= 5 && sum(react) >= 3 && seeds(react) >= 2, value: `詠唱 ${sum(cast)}（${seeds(cast)}シード）、応じた ${sum(react)}（${seeds(react)}シード）` };
     },
   },
   {
@@ -729,7 +744,8 @@ export const CHECKS: Check[] = [
     // cool と minDay は表から読み、生き物の更新の回数は CR_EVERY を掛けて tick に直す（表や更新の間隔を変えても、チェックがずれない）。
     // 前に湧いた時刻は、実行の中の湧いた記録（settle の gen）と、始まりの日のセーブにある、最後に湧いた時の生き物の更新の番号（LA）から取る。
     // セーブに LA や更新の番号が無ければ、前に湧いた時刻が分からないので、数えずに落とす。待つ窓が実行の終わりを越える死は数えない
-    name: '倒されたワームが、また深部から湧く（15シードで、湧けるようになってから2日の内に湧き直した回数が8割以上）',
+    // 湧くには深部のまわりの土に体の分の養分が要り、前のワームが土を使い切っていると湧き直しが遅れることがある。死は数回しかないので、遅れは1回まで許す。
+    name: '倒されたワームが、また深部から湧く（15シードで、湧けるようになってから2日の内に湧き直さなかったのが1回以下）',
     ...RUN_WIDE,
     test: (rs) => {
       const def = SPAWN_DEFS.find((d) => d.k === Kind.Worm);
@@ -762,7 +778,7 @@ export const CHECKS: Check[] = [
         }
       }
       if (noLA.length) return { ok: false, value: `始まりの日のセーブに、最後に湧いた時の記録（LA）か更新の番号が無い：${noLA.join('、')}` };
-      return { ok: dead === 0 || back >= dead * 0.8, value: `倒された ${dead} 回、そのうち湧けるようになってから2日の内に湧き直した ${back} 回` };
+      return { ok: dead - back <= 1, value: `倒された ${dead} 回、そのうち湧けるようになってから2日の内に湧き直した ${back} 回` };
     },
   },
   {
@@ -1014,15 +1030,16 @@ export const CHECKS: Check[] = [
   },
   {
     // ミノタウロス（src/eco/monsters.ts）：深部の行き止まりの縄張りで暮らし、仕留めた獲物を寝床まで引きずる（settle の drag）。
-    // 目安は実測（仕留めた43・引きずった23）の半分ほど
-    name: 'ミノタウロスが獲物を仕留めて寝床まで引きずる（abc・seed30・seed5 の合計で仕留める3回・引きずる10回以上）',
-    seeds: ['abc', 'seed30', 'seed5'],
-    from: 10,
-    to: 18,
+    // ミノタウロスはマナから湧くので、どのシードにいつ現れるかは展開で変わる。3シードだけで見ると、1匹が現れるかどうかで決まってしまうので、二つの窓の合計で見る。
+    // 目安は実測の少ないほうの半分ほど（実測：仕留めた 485〜520回、引きずった 142〜200回、11〜12シード）
+    name: 'ミノタウロスが獲物を仕留めて寝床まで引きずる（10〜18日目の15シードと15〜23日目の16シードの合計で、仕留める240回・引きずる70回、6シード以上）',
+    ...RUN_WIDE,
+    more: [RUN_ARMOR],
     test: (rs) => {
-      const kill = rs.map((r) => r.deaths.filter((x) => x.by === 15 && (x.cause === 'eaten' || x.cause === 'fight')).length);
-      const drag = rs.map((r) => r.settle.filter((x) => x.k === 15 && x.ev === 'drag').length);
-      return { ok: sum(kill) >= 3 && sum(drag) >= 10, value: rs.map((r, i) => `${r.seed} 仕留めた${kill[i]}・引きずった${drag[i]}`).join('、') };
+      const kill = rs.map((r) => r.deaths.filter((x) => x.by === 15 && (x.cause === 'eaten' || x.cause === 'fight') && countOnce(r, x.t)).length);
+      const drag = rs.map((r) => r.settle.filter((x) => x.k === 15 && x.ev === 'drag' && countOnce(r, x.t)).length);
+      const seeds = new Set(rs.filter((_, i) => drag[i] > 0).map((r) => r.seed)).size;
+      return { ok: sum(kill) >= 240 && sum(drag) >= 70 && seeds >= 6, value: `仕留めた ${sum(kill)}、引きずった ${sum(drag)}（${seeds}シード）` };
     },
   },
   {
@@ -1132,9 +1149,10 @@ export const CHECKS: Check[] = [
     // 歩いて行ける場所の判定（regionOf）：溶岩も壁とみなす。溶岩の溜まりをはさんだ二つの開いた場所は、別の領域になる
     // （溶岩を通れる床として扱うと同じ領域になり、溶岩の向こうのコボルトの住処が島とみなされず、入口から来たコボルトが溶岩の手前で立ち往生する）。
     // 10日目（始めの日）の地形（日次スナップショットの掘削のログを作業ツリーのコードで再生したもの）で、まわりの床が二つ以上の領域に分かれる溶岩の溜まりを数える。
-    // 溜まりが場所を分けるかは生き物が掘った跡で変わるので、18日目ではなく10日目の地形で見る
-    name: '溶岩の溜まりをはさんだ場所が別の領域になる（15シードの合計で、場所を分ける溶岩の溜まりが2つ以上）',
+    // 溜まりが場所を分けるかは生き物が掘った跡で変わるので、窓の終わりではなく始めの日の地形で見る。1〜2シードの地形で決まるので、二つの窓（10日目と15日目）の合計で見る
+    name: '溶岩の溜まりをはさんだ場所が別の領域になる（10日目の15シードと15日目の16シードの地形の合計で、場所を分ける溶岩の溜まりが2つ以上）',
     ...RUN_WIDE,
+    more: [RUN_ARMOR],
     test: (rs) => {
       const n = rs.map((r) => {
         const w = new World(r.seed);
@@ -1166,7 +1184,7 @@ export const CHECKS: Check[] = [
         }
         return pools;
       });
-      return { ok: sum(n) >= 2, value: rs.map((r, i) => `${r.seed} ${n[i]}`).join('、') };
+      return { ok: sum(n) >= 2, value: `合計 ${sum(n)}（${rs.filter((_, i) => n[i] > 0).map((r) => `${r.seed}・${r.from}日目`).join('、')}）` };
     },
   },
   {

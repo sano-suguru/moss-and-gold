@@ -215,6 +215,7 @@ export function update(this: Ecology, _tick: number, day: number, phase: number)
       case Kind.RustBeetle: this.rustBeetle(c); break;
       case Kind.Frog: this.frog(c); break;
       case Kind.Moth: this.moth(c); break;
+      case Kind.Sprout: this.sprout(c); break;
     }
     if (!c.dead) this.metabolism(c);
   }

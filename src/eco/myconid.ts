@@ -26,6 +26,8 @@ const MYC_LINGER = 1500;
 export function myconid(this: Ecology, c: Cr): void {
   const m = this.w.map;
   const s = SPEC[Kind.Myconid];
+  // キノコの森では、大キノコの根元からちびキノコを産み、列を連れて森の端へ歩く（src/eco/sprout.ts）
+  if (this.myconidBrood(c)) return;
   if (c.tx < 0) {
     // 暗く湿った、まだキノコのない場所を探す
     const x0 = Math.floor(c.x / TILE);
