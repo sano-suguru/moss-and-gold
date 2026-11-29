@@ -29,7 +29,7 @@ const MOSS_TOP = 150;
 const FUNGUS_TOP = 90;
 /** 区画あたりの密度の上限 */
 const GRAIN_MAX = 240;
-const SPORE_MAX = 150;
+export const SPORE_MAX = 150;
 /** 粒スライムを食べる種と、光る胞子を食べる種 */
 const GRAIN_EATERS = new Set<Kind>([Kind.Rat, Kind.Lizard, Kind.Slime]);
 const SPORE_EATERS = new Set<Kind>([Kind.Bat, Kind.Wisp, Kind.Myconid]);
