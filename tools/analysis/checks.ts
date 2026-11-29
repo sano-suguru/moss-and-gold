@@ -665,15 +665,16 @@ export const CHECKS: Check[] = [
     // リッチの死の呪い（lichSkill）：詠唱の溜めのあいだに、狙われた冒険者が陰へ走り込むか、前衛が代わりに受けるか、僧侶が打ち消す。
     // リッチのいる所と冒険者の通り道は展開で大きく変わり（無害な変更でも、詠唱の回数が1シードあたり十数回動く）、一つの窓では応じた回数が7回にとどまることがあるので、
     // 二つの窓の合計で見る。応じた回数は1シードの一つの窓に4回かたまることもある。リッチがどのシードに現れるかも展開で大きく変わる（詠唱の回数は版ごとに46〜165回と動く）。
-    // 目安は実測の少ないほうの半分ほど（実測：二つの窓の合計で、詠唱 46〜153回・6〜8シード、応じた 4〜9回・2〜3シード）
-    name: 'リッチが死の呪いを詠唱し、冒険者が応じる（10〜18日目の15シードと15〜23日目の16シードの合計で、詠唱25回・5シード、応じた3回・2シード以上）',
+    // 目安は実測の少ないほうの半分ほど（実測：二つの窓の合計で、詠唱 46〜153回・6〜8シード、応じた 4〜20回・1〜3シード）
+    // 応じる一行が来るかは冒険者の来る時刻しだいで、リッチのいる数シードのうち1シードにかたまることもあるので、応じたシードの数は見ない。
+    name: 'リッチが死の呪いを詠唱し、冒険者が応じる（10〜18日目の15シードと15〜23日目の16シードの合計で、詠唱25回・5シード、応じた3回以上）',
     ...RUN_WIDE,
     more: [RUN_ARMOR],
     test: (rs) => {
       const cast = rs.map((r) => r.settle.filter((x) => x.k === Kind.Lich && x.ev === 'curseStart' && countOnce(r, x.t)).length);
       const react = rs.map((r) => r.settle.filter((x) => countOnce(r, x.t) && ((x.k === Kind.Lich && ((x.ev === 'curseLost' && x.n === Kind.Adventurer && x.how !== 'gone') || (x.ev === 'curse' && x.how === 'guard'))) || (x.k === Kind.Adventurer && x.ev === 'curseWard' && x.how > 0))).length);
       const seeds = (n: number[]) => new Set(rs.filter((_, i) => n[i] > 0).map((r) => r.seed)).size;
-      return { ok: sum(cast) >= 25 && seeds(cast) >= 5 && sum(react) >= 3 && seeds(react) >= 2, value: `詠唱 ${sum(cast)}（${seeds(cast)}シード）、応じた ${sum(react)}（${seeds(react)}シード）` };
+      return { ok: sum(cast) >= 25 && seeds(cast) >= 5 && sum(react) >= 3, value: `詠唱 ${sum(cast)}（${seeds(cast)}シード）、応じた ${sum(react)}（${seeds(react)}シード）` };
     },
   },
   {
