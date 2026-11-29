@@ -6,8 +6,12 @@
  *     ちびキノコは親か、すぐ前の子のあとを追い、一列になってよちよち歩く。
  *  2. 森の端に着くと、子らはまわりに散って根を下ろし、体の養分をそのまま大キノコにする。森はこうして外へ広がる
  *     （大キノコがひとりでに生え増えるのは森の芽のまわりだけ。src/eco/grove.ts）。
- *  3. 近くに大きな生き物（コボルトや冒険者より強い者）が来ると「!」と驚いて散り散りに逃げ、いちばん近い大キノコの傘の下に隠れて、しばらくじっとする。
+ *  3. 近くに大きな生き物（コボルトや冒険者より強い者）か、狩りに来た大ネズミ・大トカゲが来ると「!」と驚いて散り散りに逃げ、いちばん近い大キノコの傘の下に隠れて、しばらくじっとする。
  *     傘の北側に入るので、描くと傘に隠れる（src/creatureView.ts の大キノコの重ね方）。
+ *
+ *  4. 狩られる：大ネズミが追いかけて食べ（ratHuntSprout）、夜のコウモリがさらい（batHuntMoth）、水際の大ガエルの舌とクモの巣が捕まえ、
+ *     足もとのアリがかじる（sprout の中）。傘の下に隠れきった子（sproutHidden）は、どれにも見つからない。
+ *     食べられた子は根を下ろさないので、狩る者の多い森は広がりにくい。
  *
  * 食べずに、生まれたときの体だけで歩く。根を下ろせないまま SPROUT_LIFE たつと、体は土に返る（死骸は残さない）。
  * 状態（st）：0 列について歩く、1 傘の下に隠れる、2 根を下ろす所へ歩く。ref は親のマイコニド、ref2 は列の何番目か、tx・ty は向かう先、
@@ -36,6 +40,11 @@ const SPROUT_CALM = 300;
 const SPROUT_HIDE = 90;
 /** 隠れる大キノコを探す距離（マス） */
 const SHELTER_R = 6;
+/** 大ネズミがちびキノコを追う距離（マス）と、追うのをやめる腹の満ち具合（胃の大きさの割合） */
+const HUNT_R = 4;
+const RAT_HUNT_FULL = 0.6;
+/** すぐそばのアリにかじられるくじ（生き物の更新ごとに 1 / この数） */
+const ANT_BITE = 15;
 /** 列の間あい（px） */
 const LINE_GAP = 11;
 /** 親が森の端へ向かう道のりの、近い方と遠い方の目安（マス） */
@@ -43,6 +52,8 @@ const EDGE_MIN = 4;
 const EDGE_MAX = 10;
 /** 驚く相手の強さ（STR）の下限。アリやネズミのような小物には驚かない（森の下草を食べに来るアリに驚き続けて、根を下ろせない） */
 const STARTLE_STR = 3;
+/** 小物でも驚いて逃げる相手：ちびキノコを狩る大ネズミと大トカゲ（アリは驚かずにかじられる） */
+const HUNTERS = new Set<number>([Kind.Rat, Kind.Lizard]);
 /** ちびキノコが驚かない者：キノコの仲間と、体を持たない者 */
 const CALM = new Set<number>([Kind.Sprout, Kind.Myconid, Kind.Wisp, Kind.Moth, Kind.Ghost, Kind.Slime, Kind.Thrall]);
 
@@ -174,7 +185,7 @@ function threat(e: Ecology, c: Cr): Cr | null {
   let t: Cr | null = null;
   let bd = SPROUT_SEE * SPROUT_SEE;
   e.nearby(c.x, c.y, 4, (o) => {
-    if (o.dead || o.away || CALM.has(o.k) || STR[o.k] < STARTLE_STR || o.sleep > 0 || (o.id === c.lure && e.step < c.lureAt)) return;
+    if (o.dead || o.away || o.caught || CALM.has(o.k) || (STR[o.k] < STARTLE_STR && !HUNTERS.has(o.k)) || o.sleep > 0 || (o.id === c.lure && e.step < c.lureAt)) return;
     const d = sq(o.x - c.x) + sq(o.y - c.y);
     if (d < bd) {
       bd = d;
@@ -184,11 +195,59 @@ function threat(e: Ecology, c: Cr): Cr | null {
   return t;
 }
 
+/** 傘の下に隠れきったちびキノコか（隠れる所に着いている。狩る者はこれを見つけられない） */
+export function sproutHidden(this: Ecology, o: Cr): boolean {
+  return o.k === Kind.Sprout && o.st === 1 && sq(o.tx - o.x) + sq(o.ty - o.y) < 6 * 6;
+}
+
+/**
+ * 腹を空かせた大ネズミが、近くの見えているちびキノコを追いかけて食べる（すぐそばならその場で食べ、HUNT_R マスの内なら追う）。
+ * この回の行動をこれで済ませたら true。追い始めたときに記録する（追っている子は ref2 に、子の番号＋1）
+ */
+export function ratHuntSprout(this: Ecology, c: Cr): boolean {
+  const s = SPEC[Kind.Rat];
+  if (c.food >= s.cap * RAT_HUNT_FULL || c.st === 11 || c.st === 8) return false;
+  let prey: Cr | null = null;
+  let bd = HUNT_R * TILE * HUNT_R * TILE;
+  this.nearby(c.x, c.y, HUNT_R, (o) => {
+    if (o.k !== Kind.Sprout || o.dead || o.caught || this.sproutHidden(o)) return;
+    const d = sq(o.x - c.x) + sq(o.y - c.y);
+    if (d < bd) {
+      bd = d;
+      prey = o;
+    }
+  });
+  if (!prey) return false;
+  const p = prey as Cr;
+  if (bd < 9 * 9) {
+    this.eat(c, p);
+    return true;
+  }
+  if (c.lure !== p.id) {
+    c.lure = p.id;
+    this.record('settle', { t: this.w.tick, k: Kind.Rat, id: c.id, ev: 'huntSprout', n: p.id, x: Math.round(c.x), y: Math.round(c.y) } as never);
+  }
+  c.act = 1;
+  this.moveToward(c, p.x, p.y, s.speed * 1.15);
+  return true;
+}
+
 export function sprout(this: Ecology, c: Cr): void {
   const s = SPEC[Kind.Sprout];
   if (this.w.tick - c.bornAt > SPROUT_LIFE) {
     this.die(c, 'old');
     return;
+  }
+  // 足もとのアリにかじられる（隠れきった子は見つからない）
+  if (!this.sproutHidden(c) && ih(c.id, this.step, 0x7ad) % ANT_BITE === 0) {
+    let ant: Cr | null = null;
+    this.nearby(c.x, c.y, 1, (o) => {
+      if (!ant && o.k === Kind.Ant && !o.dead && !o.caught && !o.away && o.sleep <= 0 && sq(o.x - c.x) + sq(o.y - c.y) < 8 * 8) ant = o;
+    });
+    if (ant) {
+      this.eat(ant as Cr, c);
+      return;
+    }
   }
   const foe = threat(this, c);
   if (c.st === 1) {
@@ -286,7 +345,9 @@ declare module '../ecology' {
   interface Ecology {
     myconidBrood: typeof myconidBrood;
     sprout: typeof sprout;
+    sproutHidden: typeof sproutHidden;
+    ratHuntSprout: typeof ratHuntSprout;
   }
 }
 
-Object.assign(Ecology.prototype, { myconidBrood, sprout });
+Object.assign(Ecology.prototype, { myconidBrood, sprout, sproutHidden, ratHuntSprout });

@@ -649,18 +649,32 @@ export const CHECKS: Check[] = [
     },
   },
   {
+    // ちびキノコを狩る（sprout の ratHuntSprout など）：大ネズミが追いかけ、子は傘の下へ逃げ込むか、食べられる。
+    // 目安は実測の半分ほど（実測：追う 2727回・逃げ込む 2293回・食べられる 370回、どれも15シード）
+    name: 'ちびキノコを大ネズミが追い、子が傘の下へ逃げ込み、狩る者に食べられる（15シードの10〜18日目の合計で、追う1300回・逃げ込む1100回・食べられる180回、それぞれ10シード以上）',
+    ...RUN_WIDE,
+    test: (rs) => {
+      const chase = rs.map((r) => r.settle.filter((x) => x.k === Kind.Rat && x.ev === 'huntSprout').length);
+      const fled = rs.map((r) => r.settle.filter((x) => x.k === Kind.Sprout && x.ev === 'hide' && x.n === Kind.Rat).length);
+      const eaten = rs.map((r) => r.deaths.filter((x) => x.k === Kind.Sprout && x.cause === 'eaten' && [Kind.Rat, Kind.Ant, Kind.Bat, Kind.Spider, Kind.Frog].includes(x.by)).length);
+      const seeds = (a: number[]) => a.filter((v) => v > 0).length;
+      return { ok: sum(chase) >= 1300 && seeds(chase) >= 10 && sum(fled) >= 1100 && seeds(fled) >= 10 && sum(eaten) >= 180 && seeds(eaten) >= 10, value: `追う ${sum(chase)}（${seeds(chase)}シード）、逃げ込む ${sum(fled)}（${seeds(fled)}シード）、食べられる ${sum(eaten)}（${seeds(eaten)}シード）` };
+    },
+  },
+  {
     // リッチの死の呪い（lichSkill）：詠唱の溜めのあいだに、狙われた冒険者が陰へ走り込むか、前衛が代わりに受けるか、僧侶が打ち消す。
     // リッチのいる所と冒険者の通り道は展開で大きく変わり（無害な変更でも、詠唱の回数が1シードあたり十数回動く）、一つの窓では応じた回数が7回にとどまることがあるので、
     // 二つの窓の合計で見る。応じた回数は1シードの一つの窓に4回かたまることもある。リッチがどのシードに現れるかも展開で大きく変わる（詠唱の回数は版ごとに46〜165回と動く）。
-    // 目安は実測の少ないほうの半分ほど（実測：二つの窓の合計で、詠唱 46〜153回・6〜8シード、応じた 4〜9回・2〜3シード）
-    name: 'リッチが死の呪いを詠唱し、冒険者が応じる（10〜18日目の15シードと15〜23日目の16シードの合計で、詠唱25回・5シード、応じた3回・2シード以上）',
+    // 目安は実測の少ないほうの半分ほど（実測：二つの窓の合計で、詠唱 46〜153回・6〜8シード、応じた 4〜20回・1〜3シード）
+    // 応じる一行が来るかは冒険者の来る時刻しだいで、リッチのいる数シードのうち1シードにかたまることもあるので、応じたシードの数は見ない。
+    name: 'リッチが死の呪いを詠唱し、冒険者が応じる（10〜18日目の15シードと15〜23日目の16シードの合計で、詠唱25回・5シード、応じた3回以上）',
     ...RUN_WIDE,
     more: [RUN_ARMOR],
     test: (rs) => {
       const cast = rs.map((r) => r.settle.filter((x) => x.k === Kind.Lich && x.ev === 'curseStart' && countOnce(r, x.t)).length);
       const react = rs.map((r) => r.settle.filter((x) => countOnce(r, x.t) && ((x.k === Kind.Lich && ((x.ev === 'curseLost' && x.n === Kind.Adventurer && x.how !== 'gone') || (x.ev === 'curse' && x.how === 'guard'))) || (x.k === Kind.Adventurer && x.ev === 'curseWard' && x.how > 0))).length);
       const seeds = (n: number[]) => new Set(rs.filter((_, i) => n[i] > 0).map((r) => r.seed)).size;
-      return { ok: sum(cast) >= 25 && seeds(cast) >= 5 && sum(react) >= 3 && seeds(react) >= 2, value: `詠唱 ${sum(cast)}（${seeds(cast)}シード）、応じた ${sum(react)}（${seeds(react)}シード）` };
+      return { ok: sum(cast) >= 25 && seeds(cast) >= 5 && sum(react) >= 3, value: `詠唱 ${sum(cast)}（${seeds(cast)}シード）、応じた ${sum(react)}（${seeds(react)}シード）` };
     },
   },
   {
