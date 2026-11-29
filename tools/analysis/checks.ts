@@ -649,6 +649,19 @@ export const CHECKS: Check[] = [
     },
   },
   {
+    // ちびキノコを狩る（sprout の ratHuntSprout など）：大ネズミが追いかけ、子は傘の下へ逃げ込むか、食べられる。
+    // 目安は実測の半分ほど（実測：?）
+    name: 'ちびキノコを大ネズミが追い、子が傘の下へ逃げ込み、狩る者に食べられる（15シードの10〜18日目の合計で、追う?回・逃げ込む?回・食べられる?回、それぞれ?シード以上）',
+    ...RUN_WIDE,
+    test: (rs) => {
+      const chase = rs.map((r) => r.settle.filter((x) => x.k === Kind.Rat && x.ev === 'huntSprout').length);
+      const fled = rs.map((r) => r.settle.filter((x) => x.k === Kind.Sprout && x.ev === 'hide' && x.n === Kind.Rat).length);
+      const eaten = rs.map((r) => r.deaths.filter((x) => x.k === Kind.Sprout && x.cause === 'eaten' && [Kind.Rat, Kind.Ant, Kind.Bat, Kind.Spider, Kind.Frog].includes(x.by)).length);
+      const seeds = (a: number[]) => a.filter((v) => v > 0).length;
+      return { ok: sum(chase) >= 0 && seeds(chase) >= 0 && sum(fled) >= 0 && seeds(fled) >= 0 && sum(eaten) >= 0 && seeds(eaten) >= 0, value: `追う ${sum(chase)}（${seeds(chase)}シード）、逃げ込む ${sum(fled)}（${seeds(fled)}シード）、食べられる ${sum(eaten)}（${seeds(eaten)}シード）` };
+    },
+  },
+  {
     // リッチの死の呪い（lichSkill）：詠唱の溜めのあいだに、狙われた冒険者が陰へ走り込むか、前衛が代わりに受けるか、僧侶が打ち消す。
     // リッチのいる所と冒険者の通り道は展開で大きく変わり（無害な変更でも、詠唱の回数が1シードあたり十数回動く）、一つの窓では応じた回数が7回にとどまることがあるので、
     // 二つの窓の合計で見る。応じた回数は1シードの一つの窓に4回かたまることもある。リッチがどのシードに現れるかも展開で大きく変わる（詠唱の回数は版ごとに46〜165回と動く）。

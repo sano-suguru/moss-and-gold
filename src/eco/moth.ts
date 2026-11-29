@@ -156,7 +156,7 @@ export function mothSite(this: Ecology): number {
 }
 
 /**
- * 夜に飛ぶコウモリが、近くの灯り蛾をさらう（すぐそばならその場で食べ、3マスの内なら追う）。この回の行動をこれで済ませたら true。
+ * 夜に飛ぶコウモリが、近くの灯り蛾と、傘の下に隠れていないちびキノコをさらう（すぐそばならその場で食べ、3マスの内なら追う）。この回の行動をこれで済ませたら true。
  * ヴァンパイアに従うコウモリは主のそばを離れないので狩らない
  */
 export function batHuntMoth(this: Ecology, c: Cr): boolean {
@@ -165,7 +165,7 @@ export function batHuntMoth(this: Ecology, c: Cr): boolean {
   let prey: Cr | null = null;
   let bd = 3 * TILE * 3 * TILE;
   this.nearby(c.x, c.y, 3, (o) => {
-    if (o.k !== Kind.Moth || o.dead || o.away || o.caught) return;
+    if ((o.k !== Kind.Moth && o.k !== Kind.Sprout) || o.dead || o.away || o.caught || this.sproutHidden(o)) return;
     const d = sq(o.x - c.x) + sq(o.y - c.y);
     if (d < bd) {
       bd = d;

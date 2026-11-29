@@ -55,6 +55,8 @@ export function rat(this: Ecology, c: Cr, _day: number): void {
     }
     return;
   }
+  // 腹を空かせていれば、近くのちびキノコを追いかけて食べる（src/eco/sprout.ts）
+  if (this.counts[Kind.Sprout] > 0 && this.ratHuntSprout(c)) return;
   // 一列になって、新しい巣穴へ引っ越していくところ
   if (c.st === 11) {
     this.ratMarch(c);
