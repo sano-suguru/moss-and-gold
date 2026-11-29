@@ -635,6 +635,20 @@ export const CHECKS: Check[] = [
     },
   },
   {
+    // ちびキノコ（sprout）：森のマイコニドが子を産んで列を連れて歩き、子は森の端で根を下ろし、大きな生き物に驚くと傘の下へ逃げ込む。
+    // 目安は実測の半分ほど（実測：列 489回・根 798回・隠れる 8774回、どれも15シード）
+    name: 'ちびキノコが列で歩き、根を下ろし、傘の下へ隠れる（15シードの10〜18日目の合計で、列240回・根400回・隠れる4000回、それぞれ10シード以上）',
+    ...RUN_WIDE,
+    test: (rs) => {
+      const n = (ev: string) => rs.map((r) => r.settle.filter((x) => x.k === Kind.Sprout && x.ev === ev).length);
+      const brood = n('brood');
+      const root = n('root');
+      const hide = n('hide');
+      const seeds = (a: number[]) => a.filter((v) => v > 0).length;
+      return { ok: sum(brood) >= 240 && seeds(brood) >= 10 && sum(root) >= 400 && seeds(root) >= 10 && sum(hide) >= 4000 && seeds(hide) >= 10, value: `列 ${sum(brood)}（${seeds(brood)}シード）、根 ${sum(root)}（${seeds(root)}シード）、隠れる ${sum(hide)}（${seeds(hide)}シード）` };
+    },
+  },
+  {
     // リッチの死の呪い（lichSkill）：詠唱の溜めのあいだに、狙われた冒険者が陰へ走り込むか、前衛が代わりに受けるか、僧侶が打ち消す。
     // リッチのいる所と冒険者の通り道は展開で大きく変わり（無害な変更でも、詠唱の回数が1シードあたり十数回動く）、一つの窓では応じた回数が7回にとどまることがあるので、
     // 二つの窓の合計で見る。応じた回数は1シードの一つの窓に4回かたまることもある。目安は実測の半分ほど（実測：二つの窓の合計で、詠唱 153回・8シード、応じた 9回・3シード）

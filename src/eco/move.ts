@@ -930,7 +930,7 @@ export function eat(this: Ecology, pred: Cr, prey: Cr, slain = false): void {
     this.fxEats.push({ t: this.w.tick, id: prey.id, k: prey.k, sp: prey.sp, by: pred.id, bk: pred.k, x: prey.x, y: prey.y, slain });
     if (this.fxEats.length > 80) this.fxEats.splice(0, 20);
   }
-  const quick = prey.dead !== 0 || [Kind.Wisp, Kind.Slime, Kind.Ghost, Kind.Myconid, Kind.Moth].includes(prey.k) || pred.k === Kind.Worm || pred.k === Kind.Mimic || total <= 4;
+  const quick = prey.dead !== 0 || [Kind.Wisp, Kind.Slime, Kind.Ghost, Kind.Myconid, Kind.Moth, Kind.Sprout].includes(prey.k) || pred.k === Kind.Worm || pred.k === Kind.Mimic || total <= 4;
   if (!quick) {
     this.record('deaths', { t: this.w.tick, id: prey.id, k: prey.k, cause: 'eaten', by: pred.k, x: Math.round(prey.x), y: Math.round(prey.y), ...(slain ? { slain: 1 } : {}), ...(prey.k === Kind.Rat && prey.st === 11 ? { march: 1 } : {}), ...(prey.k === Kind.Dragon ? { sp: prey.sp } : {}), ...(this.inCamp(prey) ? { camp: 1, pid: prey.party } : {}) } as never);
     this.noteDeath(prey, 'eaten', pred.k, pred);
@@ -1052,8 +1052,8 @@ export function die(this: Ecology, c: Cr, cause = '', by = -1): void {
   }
   // 倒されたマイコニドは、体が弾けて胞子が散る（すぐそばの人がうたた寝をする。src/eco/myconidskill.ts）
   if (c.k === Kind.Myconid && cause !== 'planted') this.sporeCloud(c, c.x, c.y, BURST_R, 1);
-  if (c.k === Kind.Wisp || c.k === Kind.Slime || c.k === Kind.Ghost || c.k === Kind.Myconid || c.k === Kind.Moth) {
-    // ウィスプは光の粒としてほどけ、スライムは乾いて崩れ、灯り蛾は小さくて死骸を残さず、養分はその場の土へ
+  if (c.k === Kind.Wisp || c.k === Kind.Slime || c.k === Kind.Ghost || c.k === Kind.Myconid || c.k === Kind.Moth || c.k === Kind.Sprout) {
+    // ウィスプは光の粒としてほどけ、スライムは乾いて崩れ、灯り蛾とちびキノコは小さくて死骸を残さず、養分はその場の土へ
     this.deposit(c.x, c.y, c.body + c.food + c.units);
     c.body = 0;
     c.food = 0;

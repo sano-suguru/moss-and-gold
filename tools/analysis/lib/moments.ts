@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generate } from '../../../src/mapgen';
 
-const K = { Myconid: 8, Wisp: 0, Bat: 1, Spider: 4, Gargoyle: 18, Mimic: 20, Worm: 22, Wyvern: 23, Rat: 2, Kobold: 10, Goblin: 12, Orc: 13, Minotaur: 15, Dragon: 24, Adventurer: 25, Armor: 29, Vampire: 19, Thrall: 30, Slime: 5, Ghost: 7, Basilisk: 17, Ghoul: 31, RustBeetle: 32, Frog: 33, Moth: 34, Lich: 27 };
+const K = { Myconid: 8, Wisp: 0, Bat: 1, Spider: 4, Gargoyle: 18, Mimic: 20, Worm: 22, Wyvern: 23, Rat: 2, Kobold: 10, Goblin: 12, Orc: 13, Minotaur: 15, Dragon: 24, Adventurer: 25, Armor: 29, Vampire: 19, Thrall: 30, Slime: 5, Ghost: 7, Basilisk: 17, Ghoul: 31, RustBeetle: 32, Frog: 33, Moth: 34, Sprout: 35, Lich: 27 };
 
 export interface Moment {
   key: string;
@@ -197,6 +197,9 @@ export const MOMENTS: Moment[] = [
   { key: 'mothBat', label: '灯り蛾：明かりに群がった蛾を、コウモリがさらった' },
   // キノコの森（src/eco/grove.ts）
   { key: 'grove', label: 'キノコの森：大キノコが林になり、森が生まれた' },
+  { key: 'sproutBrood', label: 'ちびキノコ：マイコニドが子を産み、列を連れて森の端へ歩き出した' },
+  { key: 'sproutRoot', label: 'ちびキノコ：森の端で根を下ろし、大キノコになった' },
+  { key: 'sproutHide', label: 'ちびキノコ：大きな生き物に驚き、大キノコの傘の下へ逃げ込んだ' },
   { key: 'armorAbsorb', label: 'リビングアーマー：武具を取り込んだ（床の物と奪った物）' },
   { key: 'armorRob', label: 'リビングアーマー：倒した相手の武具を奪って取り込んだ' },
   { key: 'armorShed', label: 'リビングアーマー：打たれて手の武器を落とした' },
@@ -527,6 +530,9 @@ export function countMoments(dir: string, since = -1): Record<string, number> {
     mothCamp: s.filter((x) => x.k === K.Moth && x.ev === 'light' && x.n === 2).length,
     mothBat: d.filter((x) => x.k === K.Moth && x.by === K.Bat).length,
     grove: s.filter((x) => x.ev === 'grove').length,
+    sproutBrood: ev(K.Sprout, 'brood').length,
+    sproutRoot: ev(K.Sprout, 'root').length,
+    sproutHide: ev(K.Sprout, 'hide').length,
     ghoulSkel: d.filter((x) => (x.k === K.Ghoul && x.by === 26) || (x.k === 26 && x.by === K.Ghoul)).length,
     armorAbsorb: ev(K.Armor, 'absorb').length,
     armorRob: ev(K.Armor, 'absorb').filter((x) => x.how === 'rob').length,

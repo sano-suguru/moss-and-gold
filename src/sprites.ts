@@ -720,6 +720,26 @@ function myconid(dir,act,f){
  if(at&&q>0){[[-7,-4],[6,-5],[-4,-7],[8,-2],[0,-8]].forEach(([a,b],i)=>{if((i+q)%2)return;const x=Math.round(cx+a),y=Math.round(cy+b-q),p=y*W+x;if(x>=0&&y>=0&&x<W&&y<H){fr.px[p*4]=220;fr.px[p*4+1]=190;fr.px[p*4+2]=255;fr.px[p*4+3]=255;fr.mat[p]='wisp'}})}
  return {...fr,ax:cx,ay:feet};
 }
+// ちびキノコ：マイコニドを小さく丸くした姿。大きな傘と、短い柄と、ちょこちょこ動く二本の足。傘のてっぺんの点がほのかに光る
+function sprout(dir,act,f){
+ const P=[],q=mod(f,4),mv=act==='move';
+ const W=12,H=13,cx=6,feet=12;
+ if(act==='death'){
+  const k=[0,1,2,3][q];
+  P.push(E(cx,feet-1-Math.max(0,2-k)*0.6,1.6,Math.max(0.8,2.2-k*0.5),'stem',{ol:1}));
+  P.push(E(cx+k*0.4,feet-3+k*0.8,4-k*0.4,2.2-k*0.3,'cap',{ol:1}));
+  return {...raster(W,H,P),ax:cx,ay:feet};
+ }
+ const bob=mv?[0,-1,0,-1][q]:0,wd=mv?[-1,0,1,0][q]:0;
+ P.push(LN(cx-1,feet-2,cx-1.4+wd*0.6,feet,'stem',1,{no:1}),LN(cx+1,feet-2,cx+1.4-wd*0.6,feet,'stem',1,{no:1}));
+ P.push(E(cx,feet-3+bob,1.9,2,'stem',{ol:1}));
+ if(dir!=='up')P.push(D(dir==='side'?cx+0.6:cx-0.8,feet-3+bob,COL.K),D(dir==='side'?cx+1.6:cx+0.8,feet-3+bob,COL.K));
+ const cy=feet-6+bob;
+ P.push(E(cx+(dir==='side'?0.4:0),cy,4.4,2.8,'cap',{ol:1}));
+ const fr=raster(W,H,P);
+ [[-1.6,-0.6],[1.4,-1.2]].forEach(([a,b])=>{const x=Math.round(cx+a),y=Math.round(cy+b),p=y*W+x;if(x>=0&&y>=0&&x<W&&y<H&&fr.px[p*4+3]){fr.px[p*4]=235;fr.px[p*4+1]=212;fr.px[p*4+2]=255;fr.mat[p]='wisp'}});
+ return {...fr,ax:cx,ay:feet};
+}
 // ===== サラマンダー（ずんぐりした赤い体に、炎のひれと光る斑点） =====
 function flame(P,x,y,h,w,q,tilt){
  // 炎の舌（外側は橙、内側は黄）。q で揺らぐ
@@ -6247,4 +6267,4 @@ function mushroomLord(act,f){
  return {...fr,ax:17,ay:36};
 }
 
-export { fxTongue, fxSporeCloud, fxSporePuff, fxSporeMote, fxSlingWhirl, fxSlingStone, fxStoneHit, fxWailArc, fxWailCore, fxFrost, fxGhostSmear, fxSilkBall, fxSilkDot, fxSilkHead, fxSilkWrap, fxSilkBit, fxSilkSplat, fxBoneDust, fxGoldMote, fxRoarArc, fxThrownAxe, fxChainLink, fxAxeHit, beastSkeleton, BSKEL_KINDS, zgoblin, zkobold, zorc, zlizardman, fxLichPillar, fxShard, fxShadowPuff, fxShadowCloud, fxBloodOrb, fxBloodDisc, fxCrescent2, fxSlashHit, fxGreatBlade, fxHolyCross, fxMissileHead, fxMissileDisc, fxMissileSpark, fxMissileBurst, fxPoisonCloud, fxPoisonPuff, fxPoisonBubble, fxDustCloud, fxDustPuff, fxSnort, fxMinoSweep, fxMinoImpact, fxStunStar, fxArmorSweep, fxShieldWall, fxGolemSlam, fxRuneGlow, fxShockRing, fxPebble, heroOrbAt, setHeroPix, vampMist, livingArmor, heroSprite, heroBed, HERO_JOBS, CREST_NAMES, graveMarker, prayLight, raster, rat, lizard, spider, bat, wisp, zrat, zlizard, slime, ghost, corpse, bones, humanoid, kobold, goblin, orc, lizardman, minotaur, goblinCamp, reedHut, supplyCache, coffin, troll, basilisk, gargoyle, vampire, petrify, treasure, golem, mimic, wormHead, wormSeg, wormBody, wormMouth, wormMound, wyvern, dragon, fireBreath, item, skeleton, lich, dust, dwarf, forge, wallLamp, blood, campfire, outside, outsideTop, gate, fissure, mote, inlet, eggSac, clutch, ratPup, zMark, halfEye, dragonSleep, batSleep, wormCoil, speck, halo, hoardArt, mark, slash, fxArc, fxJag, fxArrow, fxOrb, fxBite, fxClaw, fxBurst, fxSplash, fxCrack, fxStain, fxSlash2, fxClaw2, fxBite2, fxRing, fxBlast, fxOrb2, fxArrow2, fxBit, dragonling, dragonlingSleep, eggShell, manaMote, dragonEgg, fireSpirit, phantomKnight, crownS, chiefHelm, tributeSack, haulArt, goldSack, trophyArt, packArt, waterSpirit, lightSpirit, mushroomLord, ant, anthill, myconid, salamander, mushrooms, ghoul, rustBeetle, frog, moth, RAMP, COL, E, C, PL, LN, D, GD };
+export { fxTongue, fxSporeCloud, fxSporePuff, fxSporeMote, fxSlingWhirl, fxSlingStone, fxStoneHit, fxWailArc, fxWailCore, fxFrost, fxGhostSmear, fxSilkBall, fxSilkDot, fxSilkHead, fxSilkWrap, fxSilkBit, fxSilkSplat, fxBoneDust, fxGoldMote, fxRoarArc, fxThrownAxe, fxChainLink, fxAxeHit, beastSkeleton, BSKEL_KINDS, zgoblin, zkobold, zorc, zlizardman, fxLichPillar, fxShard, fxShadowPuff, fxShadowCloud, fxBloodOrb, fxBloodDisc, fxCrescent2, fxSlashHit, fxGreatBlade, fxHolyCross, fxMissileHead, fxMissileDisc, fxMissileSpark, fxMissileBurst, fxPoisonCloud, fxPoisonPuff, fxPoisonBubble, fxDustCloud, fxDustPuff, fxSnort, fxMinoSweep, fxMinoImpact, fxStunStar, fxArmorSweep, fxShieldWall, fxGolemSlam, fxRuneGlow, fxShockRing, fxPebble, heroOrbAt, setHeroPix, vampMist, livingArmor, heroSprite, heroBed, HERO_JOBS, CREST_NAMES, graveMarker, prayLight, raster, rat, lizard, spider, bat, wisp, zrat, zlizard, slime, ghost, corpse, bones, humanoid, kobold, goblin, orc, lizardman, minotaur, goblinCamp, reedHut, supplyCache, coffin, troll, basilisk, gargoyle, vampire, petrify, treasure, golem, mimic, wormHead, wormSeg, wormBody, wormMouth, wormMound, wyvern, dragon, fireBreath, item, skeleton, lich, dust, dwarf, forge, wallLamp, blood, campfire, outside, outsideTop, gate, fissure, mote, inlet, eggSac, clutch, ratPup, zMark, halfEye, dragonSleep, batSleep, wormCoil, speck, halo, hoardArt, mark, slash, fxArc, fxJag, fxArrow, fxOrb, fxBite, fxClaw, fxBurst, fxSplash, fxCrack, fxStain, fxSlash2, fxClaw2, fxBite2, fxRing, fxBlast, fxOrb2, fxArrow2, fxBit, dragonling, dragonlingSleep, eggShell, manaMote, dragonEgg, fireSpirit, phantomKnight, crownS, chiefHelm, tributeSack, haulArt, goldSack, trophyArt, packArt, waterSpirit, lightSpirit, mushroomLord, ant, anthill, myconid, salamander, mushrooms, ghoul, rustBeetle, frog, moth, sprout, RAMP, COL, E, C, PL, LN, D, GD };
