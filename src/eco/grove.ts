@@ -12,6 +12,7 @@
  */
 import { type Grove, type Shroom, Ecology, MOSS_R, ih } from '../ecology';
 import { TILE } from '../mapgen';
+import { SPORE_MAX } from './swarm';
 
 /** 同時にある森の数の上限 */
 export const GROVE_MAX = 3;
@@ -37,7 +38,7 @@ const GROW_RATE = 2;
 /** 1本の大キノコが、キノコの更新1回分に生え増えを試すくじ（MOSS_R / この数） */
 const SPREAD_ODDS = 40;
 /** 根が土に残す養分（下草が育つ分）と、根が吸ってよい下草（これを超えた、育ちきった分）。
- * 下草を吸い尽くすと、キノコを食べるアリやコボルトが減り、アリが食べ物を探して足踏みする */
+ * 下草を吸い尽くさない（キノコを食べるアリやコボルトが減り、アリが食べ物を探して足踏みする） */
 const SOIL_KEEP = 6;
 const FUNGUS_TOP = 90;
 /** 育ちきった大キノコが、キノコの更新1回分に胞子を降らせるくじ（MOSS_R / この数） */
@@ -46,8 +47,6 @@ const SPORE_ODDS = 18;
 const SUPPORT = 90;
 /** 森に名前が付く大キノコの数 */
 export const GROVE_NAMED = 6;
-/** 区画の光る胞子の上限（src/eco/swarm.ts の SPORE_MAX と同じ） */
-const SPORE_MAX = 150;
 
 const GROVE_NAMES = ['ほの明かりの森', '胞子の森', 'しずくの森', '青がさの森', 'ささやきの森', 'ねむり茸の森', '霧ふる森', '月かさの森', 'うつろ茸の森', 'もや灯りの森', '灰がさの森'];
 

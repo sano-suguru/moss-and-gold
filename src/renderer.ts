@@ -289,8 +289,9 @@ export class Renderer {
       const a = (sh.s / SHROOM_MAX) * GROVE_GLOW;
       for (let dy = -3; dy <= 3; dy++)
         for (let dx = -3; dx <= 3; dx++) {
+          const x = (sh.k % mw) + dx;
           const q = sh.k + dy * mw + dx;
-          if (q < 0 || q >= w.mossGlow.length || w.map.solid[q]) continue;
+          if (x < 0 || x >= mw || q < 0 || q >= w.mossGlow.length || w.map.solid[q]) continue;
           const v = Math.round(a * Math.max(0, 1 - Math.hypot(dx, dy) / 4));
           if (v > d[q * 4 + 3]) d[q * 4 + 3] = Math.min(255, v);
         }
@@ -572,8 +573,9 @@ export function mycelOf(w: World): Uint8Array {
     for (let dy = -R; dy <= R; dy++)
       for (let dx = -R; dx <= R; dx++) {
         if (Math.abs(dx) + Math.abs(dy) > R + 1) continue;
+        const x = (sh.k % m.w) + dx;
         const q = sh.k + dy * m.w + dx;
-        if (q >= 0 && q < out.length && !m.solid[q] && !m.paved[q]) out[q] = 1;
+        if (x >= 0 && x < m.w && q >= 0 && q < out.length && !m.solid[q] && !m.paved[q]) out[q] = 1;
       }
   }
   return out;
